@@ -1,0 +1,18 @@
+{
+  "badges": {
+    "prod": {
+      "svg": "https://healthchecks.io/badge/abc/aaaa/prod.svg",
+      "svg3": "https://healthchecks.io/badge/abc/aaaa-2/prod.svg",
+      "json": "https://healthchecks.io/badge/abc/aaaa/prod.json",
+      "json3": "https://healthchecks.io/badge/abc/aaaa-2/prod.json",
+      "shields": "https://healthchecks.io/badge/abc/aaaa/prod.shields"
+    },
+    "etl": {
+      "svg": "https://healthchecks.io/badge/abc/aaaa/etl.svg",
+      "svg3": "https://healthchecks.io/badge/abc/aaaa-2/etl.svg",
+      "json": "https://healthchecks.io/badge/abc/aaaa/etl.json",
+      "json3": "https://healthchecks.io/badge/abc/aaaa-2/etl.json",
+      "shields": "https://healthchecks.io/badge/abc/aaaa/etl.shields"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "pings": [
+    {
+      "type": "success",
+      "date": "2024-03-01T03:00:12+00:00",
+      "n": 42,
+      "scheme": "https",
+      "remote_addr": "10.0.0.5",
+      "method": "POST",
+      "ua": "curl/8.4.0",
+      "duration": 172.341,
+      "body_url": "https://healthchecks.io/api/v3/checks/abc/pings/42/body",
+      "exitstatus": 0,
+      "rid": null
+    },
+    {
+      "type": "start",
+      "date": "2024-03-01T02:57:20+00:00",
+      "n": 41,
+      "scheme": "https",
+      "remote_addr": "10.0.0.5",
+      "method": "POST",
+      "ua": "curl/8.4.0",
+      "duration": null,
+      "body_url": null,
+      "exitstatus": null,
+      "rid": null
+    }
+  ]
+}

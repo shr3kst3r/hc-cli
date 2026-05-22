@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "name": "nightly etl",
+      "slug": "nightly-etl",
+      "tags": "prod etl",
+      "desc": "",
+      "grace": 900,
+      "n_pings": 42,
+      "status": "up",
+      "started": false,
+      "last_ping": "2024-03-01T03:00:12+00:00",
+      "next_ping": "2024-03-02T02:00:00+00:00",
+      "manual_resume": false,
+      "methods": "",
+      "schedule": "0 2 * * *",
+      "tz": "UTC",
+      "uuid": "f618072a-7bde-4eef-af63-2c1bcfa8d3b5",
+      "ping_url": "https://hc-ping.com/f618072a-7bde-4eef-af63-2c1bcfa8d3b5",
+      "channels": "*"
+    },
+    {
+      "name": "queue worker",
+      "slug": "queue-worker",
+      "tags": "prod worker",
+      "desc": "",
+      "grace": 60,
+      "n_pings": 9001,
+      "status": "down",
+      "started": false,
+      "last_ping": "2024-03-01T02:59:50+00:00",
+      "next_ping": null,
+      "manual_resume": false,
+      "methods": "",
+      "timeout": 60,
+      "uuid": "8b69d83b-3a52-44b1-bf99-7a9b8b39c111",
+      "ping_url": "https://hc-ping.com/8b69d83b-3a52-44b1-bf99-7a9b8b39c111",
+      "channels": "*"
+    }
+  ]
+}
