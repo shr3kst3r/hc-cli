@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import typer
 
 from hc_cli.client import HealthchecksClient
+from hc_cli.commands import JsonFlag
 from hc_cli.output import render_badges, render_json
 
 if TYPE_CHECKING:
@@ -24,11 +25,11 @@ def _ctx(ctx: typer.Context) -> CliContext:
 
 
 @app.command("list", help="List badge URLs (one per tag).")
-def list_badges(ctx: typer.Context) -> None:
+def list_badges(ctx: typer.Context, json_output: JsonFlag = False) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         results = client.list_badges()
-    if cc.json_output:
+    if cc.json_output or json_output:
         render_json({tag: b.raw for tag, b in results.items()})
     else:
         render_badges(results)

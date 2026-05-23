@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Annotated, Any
 import typer
 
 from hc_cli.client import HealthchecksClient
+from hc_cli.commands import JsonFlag
+from hc_cli.models import Check
 from hc_cli.output import render_check_detail, render_checks, render_json
 
 if TYPE_CHECKING:
@@ -23,6 +25,13 @@ def _ctx(ctx: typer.Context) -> CliContext:
     return obj
 
 
+def _emit_check(check: Check, *, as_json: bool) -> None:
+    if as_json:
+        render_json(check.raw)
+    else:
+        render_check_detail(check)
+
+
 @app.command("list", help="List checks. Filter by --tag (repeatable) and/or --slug.")
 def list_checks(
     ctx: typer.Context,
@@ -31,11 +40,13 @@ def list_checks(
         typer.Option("--tag", help="Filter by tag (repeatable; AND logic)."),
     ] = None,
     slug: Annotated[str | None, typer.Option("--slug", help="Filter by exact slug.")] = None,
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
+    as_json = cc.json_output or json_output
     with HealthchecksClient(cc.settings) as client:
         results = client.list_checks(tag=tag, slug=slug)
-    if cc.json_output:
+    if as_json:
         render_json([c.raw for c in results])
     else:
         render_checks(results)
@@ -45,14 +56,12 @@ def list_checks(
 def get_check(
     ctx: typer.Context,
     key: Annotated[str, typer.Argument(help="Check UUID or unique_key.")],
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         check = client.get_check(key)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)
 
 
 def _build_create_body(
@@ -140,6 +149,7 @@ def create_check(
         bool | None,
         typer.Option("--filter-body/--no-filter-body"),
     ] = None,
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     body = _build_create_body(
@@ -163,10 +173,7 @@ def create_check(
     )
     with HealthchecksClient(cc.settings) as client:
         check = client.create_check(body)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)
 
 
 @app.command("update", help="Update a check.")
@@ -198,6 +205,7 @@ def update_check(
         bool | None,
         typer.Option("--filter-body/--no-filter-body"),
     ] = None,
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     body = _build_create_body(
@@ -221,10 +229,7 @@ def update_check(
     )
     with HealthchecksClient(cc.settings) as client:
         check = client.update_check(uuid, body)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)
 
 
 @app.command("delete", help="Delete a check.")
@@ -232,41 +237,35 @@ def delete_check(
     ctx: typer.Context,
     uuid: Annotated[str, typer.Argument(help="Check UUID.")],
     yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation.")] = False,
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     if not yes and not typer.confirm(f"Delete check {uuid}?", default=False):
         raise typer.Abort()
     with HealthchecksClient(cc.settings) as client:
         check = client.delete_check(uuid)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)
 
 
 @app.command("pause", help="Pause monitoring for a check.")
 def pause_check(
     ctx: typer.Context,
     uuid: Annotated[str, typer.Argument(help="Check UUID.")],
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         check = client.pause(uuid)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)
 
 
 @app.command("resume", help="Resume monitoring for a paused check.")
 def resume_check(
     ctx: typer.Context,
     uuid: Annotated[str, typer.Argument(help="Check UUID.")],
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         check = client.resume(uuid)
-    if cc.json_output:
-        render_json(check.raw)
-    else:
-        render_check_detail(check)
+    _emit_check(check, as_json=cc.json_output or json_output)

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import typer
 
 from hc_cli.client import HealthchecksClient
+from hc_cli.commands import JsonFlag
 from hc_cli.output import render_channels, render_json
 
 if TYPE_CHECKING:
@@ -24,11 +25,11 @@ def _ctx(ctx: typer.Context) -> CliContext:
 
 
 @app.command("list", help="List configured notification channels.")
-def list_channels(ctx: typer.Context) -> None:
+def list_channels(ctx: typer.Context, json_output: JsonFlag = False) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         results = client.list_channels()
-    if cc.json_output:
+    if cc.json_output or json_output:
         render_json([c.raw for c in results])
     else:
         render_channels(results)

@@ -5,7 +5,7 @@ import pytest
 import respx
 
 from hc_cli.config import Settings
-from hc_cli.errors import RateLimitError
+from hc_cli.errors import RateLimitError, TransportError
 from hc_cli.ping_client import PingClient, PingKind, _suffix_for
 
 
@@ -106,3 +106,21 @@ def test_suffix_for_known_values() -> None:
     assert _suffix_for("start") == "/start"
     assert _suffix_for(0) == "/0"
     assert _suffix_for(255) == "/255"
+
+
+def test_transport_error_wraps_request_error(settings: Settings) -> None:
+    with respx.mock(base_url=settings.ping_url) as router:
+        router.get("/abc").mock(side_effect=httpx.ConnectError("nope", request=None))
+        with PingClient(settings) as client:
+            with pytest.raises(TransportError) as exc_info:
+                client.ping("abc")
+    assert "network error" in str(exc_info.value)
+
+
+def test_transport_error_on_post_with_body(settings: Settings) -> None:
+    with respx.mock(base_url=settings.ping_url) as router:
+        router.post("/abc").mock(side_effect=httpx.ConnectError("nope", request=None))
+        with PingClient(settings) as client:
+            with pytest.raises(TransportError) as exc_info:
+                client.ping("abc", body="hello")
+    assert "POST" in str(exc_info.value)

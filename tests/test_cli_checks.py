@@ -129,3 +129,27 @@ def test_auth_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]
     assert result.exit_code != 0
     # Either the typer error formatting or our own — both are fine.
     assert "401" in result.output or "nope" in result.output
+
+
+def test_json_flag_after_subcommand(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """`hc checks list --json` (flag after the subcommand) should emit JSON."""
+    payload = _load("checks_list.json")
+    with respx.mock(base_url=cli_env["HEALTHCHECKS_API_URL"]) as router:
+        router.get("/api/v3/checks/").mock(return_value=httpx.Response(200, json=payload))
+        result = cli_runner.invoke(app, ["checks", "list", "--json"])
+    assert result.exit_code == 0, result.output
+    parsed = json.loads(result.output)
+    assert isinstance(parsed, list)
+    assert parsed[0]["name"] == "nightly etl"
+
+
+def test_transport_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """A connection failure to the management API must not produce a traceback."""
+    with respx.mock(base_url=cli_env["HEALTHCHECKS_API_URL"]) as router:
+        router.get("/api/v3/checks/").mock(
+            side_effect=httpx.ConnectError("connection refused", request=None)
+        )
+        result = cli_runner.invoke(app, ["checks", "list"])
+    assert result.exit_code != 0
+    assert "Traceback" not in result.output
+    assert "network error" in result.output

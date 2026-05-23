@@ -9,7 +9,7 @@ import respx
 
 from hc_cli.client import HealthchecksClient
 from hc_cli.config import Settings
-from hc_cli.errors import ApiError, AuthError, NotFoundError, RateLimitError
+from hc_cli.errors import ApiError, AuthError, NotFoundError, RateLimitError, TransportError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -198,3 +198,26 @@ def test_client_requires_api_key() -> None:
 
     with pytest.raises(ConfigError):
         HealthchecksClient(keyless)
+
+
+def test_transport_error_wraps_request_error(settings: Settings) -> None:
+    """A connection-level failure (e.g. DNS, TLS, timeout) surfaces as TransportError."""
+    with respx.mock(base_url=settings.api_url) as router:
+        router.get("/api/v3/checks/").mock(
+            side_effect=httpx.ConnectError("Connection refused", request=None)
+        )
+        with HealthchecksClient(settings) as client:
+            with pytest.raises(TransportError) as exc_info:
+                client.list_checks()
+    assert "network error" in str(exc_info.value)
+    assert "ConnectError" in str(exc_info.value)
+
+
+def test_transport_error_in_ping_body(settings: Settings) -> None:
+    with respx.mock(base_url=settings.api_url) as router:
+        router.get("/api/v3/checks/u/pings/3/body").mock(
+            side_effect=httpx.ReadTimeout("timed out", request=None)
+        )
+        with HealthchecksClient(settings) as client:
+            with pytest.raises(TransportError):
+                client.ping_body("u", 3)

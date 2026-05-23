@@ -8,7 +8,7 @@ import httpx
 
 from hc_cli import __version__
 from hc_cli.config import Settings
-from hc_cli.errors import from_status
+from hc_cli.errors import TransportError, from_status
 
 PingKind = Literal["success", "start", "fail", "log"]
 USER_AGENT = f"hc-cli/{__version__}"
@@ -50,11 +50,17 @@ class PingClient(AbstractContextManager["PingClient"]):
         path = f"/{uuid}{suffix}"
         params = {"rid": rid} if rid else None
 
-        if body is None:
-            response = self._client.get(path, params=params)
-        else:
-            data = body.encode("utf-8") if isinstance(body, str) else body
-            response = self._client.post(path, params=params, content=data)
+        try:
+            if body is None:
+                response = self._client.get(path, params=params)
+            else:
+                data = body.encode("utf-8") if isinstance(body, str) else body
+                response = self._client.post(path, params=params, content=data)
+        except httpx.RequestError as exc:
+            method = "GET" if body is None else "POST"
+            raise TransportError(
+                f"network error during {method} {path}: {exc.__class__.__name__}: {exc}"
+            ) from exc
 
         if response.status_code >= 400:
             raise from_status(response.status_code, response.text)

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import typer
 
 from hc_cli.client import HealthchecksClient
+from hc_cli.commands import JsonFlag
 from hc_cli.output import render_json, render_kv
 
 if TYPE_CHECKING:
@@ -20,12 +21,12 @@ def _ctx(ctx: typer.Context) -> CliContext:
     return obj
 
 
-def status_command(ctx: typer.Context) -> None:
+def status_command(ctx: typer.Context, json_output: JsonFlag = False) -> None:
     """Check the API's basic health (verifies API key and connectivity)."""
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         result = client.status()
-    if cc.json_output:
+    if cc.json_output or json_output:
         render_json(result)
     else:
         render_kv("API status", list(result.items()))

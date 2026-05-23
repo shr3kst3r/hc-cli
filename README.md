@@ -44,9 +44,12 @@ ping_url = "https://hc-ping.com"
 
 ## Usage
 
+`--json` can be placed at the root or on a subcommand:
+
 ```sh
 hc checks list                       # all checks, table view
 hc checks list --tag prod --json     # filter by tag, JSON output
+hc --json checks list --tag prod     # equivalent, root-level flag
 hc checks get <uuid>
 hc checks create --name "nightly etl" --schedule "0 2 * * *" --tz UTC
 hc checks update <uuid> --grace 600

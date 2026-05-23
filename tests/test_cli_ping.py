@@ -89,3 +89,23 @@ def test_ping_works_without_api_key(cli_runner: CliRunner, monkeypatch) -> None:
         router.get("/abc").mock(return_value=httpx.Response(200))
         result = cli_runner.invoke(app, ["ping", "abc"])
     assert result.exit_code == 0, result.output
+
+
+def test_body_file_missing_rejected_by_click(
+    cli_runner: CliRunner, cli_env: dict[str, str]
+) -> None:
+    """typer's Path validation should reject a missing --body-file before any request fires."""
+    result = cli_runner.invoke(app, ["ping", "abc", "--body-file", "/definitely/does/not/exist"])
+    assert result.exit_code != 0
+    # Click renders something like: "Invalid value for '--body-file': ...does not exist".
+    assert "does not exist" in result.output or "Invalid value" in result.output
+
+
+def test_transport_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """A connection failure to hc-ping.com should not produce a Python traceback."""
+    with respx.mock(base_url=cli_env["HEALTHCHECKS_PING_URL"]) as router:
+        router.get("/abc").mock(side_effect=httpx.ConnectError("nope", request=None))
+        result = cli_runner.invoke(app, ["ping", "abc"])
+    assert result.exit_code != 0
+    assert "Traceback" not in result.output
+    assert "network error" in result.output

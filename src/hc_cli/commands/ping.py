@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Annotated
 
 import typer
 
+from hc_cli.commands import JsonFlag
 from hc_cli.output import console
 from hc_cli.ping_client import PingClient, PingKind
 
@@ -49,8 +50,16 @@ def ping_command(
     ] = None,
     body_file: Annotated[
         Path | None,
-        typer.Option("--body-file", help="Read request body from a file."),
+        typer.Option(
+            "--body-file",
+            help="Read request body from a file.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+            resolve_path=True,
+        ),
     ] = None,
+    json_output: JsonFlag = False,
 ) -> None:
     """Send a ping to hc-ping.com. Default is a success ping."""
     cc = _ctx(ctx)
@@ -83,7 +92,7 @@ def ping_command(
     with PingClient(cc.settings) as client:
         response = client.ping(uuid, kind=kind, rid=rid, body=payload)
 
-    if cc.json_output:
+    if cc.json_output or json_output:
         from hc_cli.output import render_json
 
         render_json(

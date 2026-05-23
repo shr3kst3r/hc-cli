@@ -8,7 +8,7 @@ import httpx
 
 from hc_cli import __version__
 from hc_cli.config import Settings
-from hc_cli.errors import from_status
+from hc_cli.errors import TransportError, from_status
 from hc_cli.models import Badge, Channel, Check, Flip, Ping
 
 API_PREFIX = "/api/v3"
@@ -17,6 +17,10 @@ USER_AGENT = f"hc-cli/{__version__}"
 
 def _drop_none(d: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in d.items() if v is not None}
+
+
+def _transport_msg(method: str, path: str, exc: httpx.RequestError) -> str:
+    return f"network error during {method} {path}: {exc.__class__.__name__}: {exc}"
 
 
 class HealthchecksClient(AbstractContextManager["HealthchecksClient"]):
@@ -59,12 +63,16 @@ class HealthchecksClient(AbstractContextManager["HealthchecksClient"]):
         json_body: dict[str, Any] | None = None,
         expect_json: bool = True,
     ) -> Any:
-        response = self._client.request(
-            method,
-            f"{API_PREFIX}{path}",
-            params=_drop_none(params or {}) or None,
-            json=json_body,
-        )
+        url = f"{API_PREFIX}{path}"
+        try:
+            response = self._client.request(
+                method,
+                url,
+                params=_drop_none(params or {}) or None,
+                json=json_body,
+            )
+        except httpx.RequestError as exc:
+            raise TransportError(_transport_msg(method, url, exc)) from exc
         if response.status_code >= 400:
             raise from_status(response.status_code, response.text)
         if not expect_json or not response.content:
@@ -113,7 +121,11 @@ class HealthchecksClient(AbstractContextManager["HealthchecksClient"]):
         return [Ping.from_dict(p) for p in data.get("pings", [])]
 
     def ping_body(self, uuid: str, n: int) -> bytes:
-        response = self._client.get(f"{API_PREFIX}/checks/{uuid}/pings/{n}/body")
+        url = f"{API_PREFIX}/checks/{uuid}/pings/{n}/body"
+        try:
+            response = self._client.get(url)
+        except httpx.RequestError as exc:
+            raise TransportError(_transport_msg("GET", url, exc)) from exc
         if response.status_code >= 400:
             raise from_status(response.status_code, response.text)
         return response.content

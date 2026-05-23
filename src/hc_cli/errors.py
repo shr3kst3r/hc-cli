@@ -42,6 +42,10 @@ class RateLimitError(ApiError):
     """429 — request rate limit exceeded."""
 
 
+class TransportError(HcCliError):
+    """Connection failed before a response was received (DNS/TLS/timeout/etc.)."""
+
+
 def from_status(status_code: int, body: str | None) -> ApiError:
     message = f"HTTP {status_code}"
     if body:

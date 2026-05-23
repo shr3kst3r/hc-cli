@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from hc_cli.client import HealthchecksClient
+from hc_cli.commands import JsonFlag
 from hc_cli.output import render_flips, render_json, render_pings
 
 if TYPE_CHECKING:
@@ -29,11 +30,12 @@ def _ctx(ctx: typer.Context) -> CliContext:
 def list_pings(
     ctx: typer.Context,
     uuid: Annotated[str, typer.Argument(help="Check UUID.")],
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     with HealthchecksClient(cc.settings) as client:
         results = client.list_pings(uuid)
-    if cc.json_output:
+    if cc.json_output or json_output:
         render_json([p.raw for p in results])
     else:
         render_pings(results)
@@ -69,13 +71,14 @@ def list_flips(
         int | None,
         typer.Option("--end", help="Unix timestamp upper bound."),
     ] = None,
+    json_output: JsonFlag = False,
 ) -> None:
     cc = _ctx(ctx)
     if seconds is not None and (start is not None or end is not None):
         raise typer.BadParameter("--seconds is mutually exclusive with --start/--end.")
     with HealthchecksClient(cc.settings) as client:
         results = client.list_flips(key, seconds=seconds, start=start, end=end)
-    if cc.json_output:
+    if cc.json_output or json_output:
         render_json([f.raw for f in results])
     else:
         render_flips(results)
