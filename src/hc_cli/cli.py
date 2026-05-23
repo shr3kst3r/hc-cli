@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
@@ -8,6 +9,7 @@ import typer
 
 from hc_cli import __version__
 from hc_cli.commands import badges, channels, checks, ping, pings, status
+from hc_cli.completion import handle_complete
 from hc_cli.config import Settings, load_settings
 
 
@@ -94,6 +96,8 @@ def main(
 def run() -> None:
     """Console-script entry point. HcCliError subclasses are click.ClickException, so
     typer prints them as clean error messages and exits with the right code."""
+    if len(sys.argv) >= 2 and sys.argv[1] == "__complete":
+        raise SystemExit(handle_complete(sys.argv[2:]))
     app()
 
 

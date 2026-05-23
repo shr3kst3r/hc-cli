@@ -1,0 +1,26 @@
+# spg.toml — exposes hc-cli's `hc` command to ~/bin via spg.
+
+[project]
+name = "hc-cli"
+
+[commands.hc]
+run = "uv run hc"
+description = "Command-line client for Healthchecks.io."
+args = [
+    { name = "subcommand", description = "hc subcommand", values = [
+        "status",
+        "ping",
+        "checks",
+        "pings",
+        "flips",
+        "channels",
+        "badges",
+    ] },
+    { name = "--api-key", description = "API key" },
+    { name = "--api-url", description = "Management API base URL" },
+    { name = "--ping-url", description = "Ping endpoint base URL" },
+    { name = "--config", description = "Path to config TOML", type = "files" },
+    { name = "--json", description = "Emit machine-readable JSON instead of tables" },
+    { name = "--version", description = "Show version and exit" },
+]
+complete_hook = "uv run hc __complete"
