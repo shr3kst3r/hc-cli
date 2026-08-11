@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Iterator
+import sys
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +41,51 @@ def keyless_settings() -> Settings:
 @pytest.fixture
 def cli_runner() -> CliRunner:
     return CliRunner()
+
+
+@dataclass(frozen=True, slots=True)
+class EntrypointResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+
+    @property
+    def output(self) -> str:
+        return self.stdout + self.stderr
+
+
+@pytest.fixture
+def run_entrypoint(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> Callable[[list[str]], EntrypointResult]:
+    """Invoke `hc_cli.cli.run` — the console-script target — in-process.
+
+    `CliRunner.invoke(app, ...)` calls the typer app directly and never reaches
+    `run()`, which is the only place `HcCliError` is rendered. Under CliRunner a
+    raised `HcCliError` just becomes `result.exception` with an exit code of 1 and
+    no message in the output, so exit-code-only assertions there pass even when
+    users would be seeing a traceback. Anything asserting on rendered error text
+    must use this fixture (or the subprocess tests in test_entrypoint.py) instead.
+    """
+
+    def _run(args: list[str]) -> EntrypointResult:
+        from hc_cli.cli import run
+
+        monkeypatch.setattr(sys, "argv", ["hc", *args])
+        code = 0
+        try:
+            run()
+        except SystemExit as exc:
+            if exc.code is None:
+                code = 0
+            elif isinstance(exc.code, int):
+                code = exc.code
+            else:
+                code = 1
+        captured = capsys.readouterr()
+        return EntrypointResult(exit_code=code, stdout=captured.out, stderr=captured.err)
+
+    return _run
 
 
 @pytest.fixture

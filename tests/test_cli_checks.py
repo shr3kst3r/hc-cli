@@ -8,6 +8,7 @@ import respx
 from typer.testing import CliRunner
 
 from hc_cli.cli import app
+from hc_cli.errors import AuthError, TransportError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -122,13 +123,17 @@ def test_update_check(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
     assert sent == {"grace": 600}
 
 
-def test_auth_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+def test_auth_error_aborts_the_command(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """CliRunner bypasses `run()`, so it sees the raw exception, not the rendered text.
+
+    What the user actually sees for this case is asserted in test_entrypoint.py.
+    """
     with respx.mock(base_url=cli_env["HEALTHCHECKS_API_URL"]) as router:
         router.get("/api/v3/checks/").mock(return_value=httpx.Response(401, text="nope"))
         result = cli_runner.invoke(app, ["checks", "list"])
     assert result.exit_code != 0
-    # Either the typer error formatting or our own — both are fine.
-    assert "401" in result.output or "nope" in result.output
+    assert isinstance(result.exception, AuthError)
+    assert "401" in str(result.exception)
 
 
 def test_json_flag_after_subcommand(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
@@ -143,13 +148,14 @@ def test_json_flag_after_subcommand(cli_runner: CliRunner, cli_env: dict[str, st
     assert parsed[0]["name"] == "nightly etl"
 
 
-def test_transport_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
-    """A connection failure to the management API must not produce a traceback."""
+def test_transport_error_aborts_the_command(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """A connection failure surfaces as TransportError; rendering is asserted in
+    test_entrypoint.py, which goes through the real entry point."""
     with respx.mock(base_url=cli_env["HEALTHCHECKS_API_URL"]) as router:
         router.get("/api/v3/checks/").mock(
             side_effect=httpx.ConnectError("connection refused", request=None)
         )
         result = cli_runner.invoke(app, ["checks", "list"])
     assert result.exit_code != 0
-    assert "Traceback" not in result.output
-    assert "network error" in result.output
+    assert isinstance(result.exception, TransportError)
+    assert "network error" in str(result.exception)
