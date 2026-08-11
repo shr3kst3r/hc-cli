@@ -7,12 +7,14 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "shr3kst3r" }]
 dependencies = [
-    # typer >=0.26 vendors click (typer._click) and its runner only catches its
-    # own ClickException, so HcCliError — a real click.ClickException — escapes
-    # and users get a traceback instead of the clean "Error:" box.
-    "typer>=0.12,<0.26",
-    # errors.py imports click directly; typer >=0.26 no longer depends on it.
-    "click>=8",
+    # Uncapped: hc_cli.cli.run renders HcCliError itself, so nothing here depends
+    # on whether typer uses real click or its vendored typer._click. click is not
+    # declared because nothing imports it — see tests/test_cli_main.py.
+    #
+    # The >=0.16 floor is not about that: typer <0.16 calls click's pre-8.2
+    # Parameter.make_metavar() and dies on `hc --help`, and <0.12.5 cannot handle
+    # `int | None` annotations at all. Verified 0.16.0 and 0.27.1 both work.
+    "typer>=0.16",
     "httpx>=0.27",
     "rich>=13",
 ]

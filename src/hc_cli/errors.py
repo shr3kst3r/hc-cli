@@ -1,20 +1,22 @@
 from __future__ import annotations
 
-import click
 
-
-class HcCliError(click.ClickException):
+class HcCliError(Exception):
     """Base class for hc-cli errors.
 
-    Extends ``click.ClickException`` so the typer CLI auto-prints the message to
-    stderr and exits with ``exit_code`` (1). Library callers can still catch
-    ``HcCliError`` (or its subclasses) like any other Exception.
+    A plain ``Exception`` on purpose. It used to subclass ``click.ClickException``
+    so click's runner would print it and exit; typer >=0.26 vendors its own click
+    (``typer._click``) and only catches *its* ClickException, so that inheritance
+    silently turned clean errors into tracebacks. Rendering now lives in
+    ``hc_cli.cli.run`` — the console-script entry point — and depends on nothing
+    from click or typer. Library callers catch ``HcCliError`` like any exception.
     """
 
     exit_code = 1
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
+        self.message = message
 
 
 class ConfigError(HcCliError):

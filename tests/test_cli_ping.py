@@ -7,6 +7,7 @@ import respx
 from typer.testing import CliRunner
 
 from hc_cli.cli import app
+from hc_cli.errors import TransportError
 
 
 def test_success_ping(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
@@ -101,11 +102,12 @@ def test_body_file_missing_rejected_by_click(
     assert "does not exist" in result.output or "Invalid value" in result.output
 
 
-def test_transport_error_renders_clean(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
-    """A connection failure to hc-ping.com should not produce a Python traceback."""
+def test_transport_error_aborts_the_command(cli_runner: CliRunner, cli_env: dict[str, str]) -> None:
+    """A connection failure to hc-ping.com surfaces as TransportError. The clean
+    rendering users see is asserted in test_entrypoint.py, which calls `run()`."""
     with respx.mock(base_url=cli_env["HEALTHCHECKS_PING_URL"]) as router:
         router.get("/abc").mock(side_effect=httpx.ConnectError("nope", request=None))
         result = cli_runner.invoke(app, ["ping", "abc"])
     assert result.exit_code != 0
-    assert "Traceback" not in result.output
-    assert "network error" in result.output
+    assert isinstance(result.exception, TransportError)
+    assert "network error" in str(result.exception)

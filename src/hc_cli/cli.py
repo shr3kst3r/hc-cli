@@ -11,6 +11,8 @@ from hc_cli import __version__
 from hc_cli.commands import badges, channels, checks, ping, pings, status
 from hc_cli.completion import handle_complete
 from hc_cli.config import Settings, load_settings
+from hc_cli.errors import HcCliError
+from hc_cli.output import err_console
 
 
 @dataclass(slots=True)
@@ -94,11 +96,26 @@ def main(
 
 
 def run() -> None:
-    """Console-script entry point. HcCliError subclasses are click.ClickException, so
-    typer prints them as clean error messages and exits with the right code."""
+    """Console-script entry point.
+
+    This is the only place that renders an `HcCliError`. The error types are plain
+    exceptions, so nothing inside typer or click knows how to print them — catching
+    them here keeps the clean-message behaviour independent of which click a given
+    typer release happens to use. Anything that bypasses `run()` (notably
+    `CliRunner.invoke(app, ...)`) sees the raw exception instead, so tests that care
+    about rendered error text must go through here.
+    """
     if len(sys.argv) >= 2 and sys.argv[1] == "__complete":
         raise SystemExit(handle_complete(sys.argv[2:]))
-    app()
+    try:
+        app()
+    except HcCliError as exc:
+        # markup/highlight off: messages carry API response bodies, which must not be
+        # reinterpreted as rich markup. soft_wrap keeps them off the console's width.
+        err_console().print(
+            f"Error: {exc.message}", style="red", markup=False, highlight=False, soft_wrap=True
+        )
+        raise SystemExit(exc.exit_code) from exc
 
 
 if __name__ == "__main__":  # pragma: no cover
